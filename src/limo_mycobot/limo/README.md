@@ -1,186 +1,153 @@
-[TOC]
+#///////////////////////////////////////////////////////////////////////////////// limo_cobot_sim/////////////////////////////////////////////////////////////
+# Environment Setup Requirements
 
-# Limo Simulation Operation Process
+To successfully run this Limo + MyCobot workspace on a new system, you need to install the following OS, ROS 2 distribution, and specific system dependencies.
 
-## 1.	Introduction of Function Package
+## 1. Operating System & Base ROS 2
+*   **OS**: Ubuntu 22.04 LTS (Jammy Jellyfish)
+*   **ROS 2**: Humble Hawksbill
 
-```
-├── image
-├── limo_description
-├── limo_gazebo_sim
-```
-
-​	limo_description: The file is the function package of model file
-
-​	limo_gazebo_sim: The folder is gazebo simulation function package
-
-## 2.	Environment
-
-### Development Environment
-
-​	ubuntu 18.04 + [ROS Melodic desktop full](http://wiki.ros.org/melodic/Installation/Ubuntu)
-
-### Download and install required function package
-
-​	Download and install ros-control function package, ros-control is the robot control middleware provided by ROS
-
-```
-sudo apt-get install ros-melodic-ros-control
+Install the `ros-humble-desktop` full version to get core tools like RViz2 and rqt:
+```bash
+sudo apt update
+sudo apt install ros-humble-desktop
 ```
 
-​	Download and install ros-controllers function package, ros-controllers are the kinematics plug-in of common models provided by ROS
+## 2. Gazebo Simulator (Ignition Fortress)
+ROS 2 Humble uses **Ignition Fortress** (also known as Gazebo 6) as its default modern Gazebo simulator.
 
-```
-sudo apt-get install ros-melodic-ros-controllers
-```
-
-​	Download and install gazebo-ros function package, gazebo-ros is the communication interface between gazebo and ROS, and connect the ROS and Gazebo
-
-```
-sudo apt-get install ros-melodic-gazebo-ros
+```bash
+sudo apt install ignition-fortress
 ```
 
-​	Download and install gazebo-ros-control function package, gazebo-ros-control is the communication standard controller between ROS and Gazebo
+## 3. ROS 2 <-> Gazebo Bridge
+These packages allow ROS 2 topics (`/cmd_vel`, `/joint_states`, etc.) to communicate seamlessly with Gazebo.
 
-```
-sudo apt-get install ros-melodic-gazebo-ros-control
-```
-
-​	Download and install rqt-robot-steering plug-in, rqt_robot_steering is a ROS tool closely related to robot motion control, it can send the control command of robot linear motion and steering motion, and the robot motion can be easily controlled through the sliding bar
-
-```
-sudo apt-get install ros-melodic-rqt-robot-steering 
+```bash
+sudo apt install ros-humble-ros-gz \
+                 ros-humble-ros-gz-sim \
+                 ros-humble-ros-gz-bridge \
+                 ros-humble-ros-gz-interfaces
 ```
 
-​	Download and install teleop-twist-keyboard function package, telop-twist-keyboard is keyboard control function package, the robot can be controlled to move forward, left, right and backward through "i", "j", "l",and "," on the keyboard
+## 4. Hardware Control (`ros2_control`)
+These packages provide the controller manager, the standard controllers (like the trajectory controller for the arm), and the specific hardware interface that links `ros2_control` directly into Gazebo.
 
+```bash
+sudo apt install ros-humble-ros2-control \
+                 ros-humble-ros2-controllers \
+                 ros-humble-ign-ros2-control
 ```
-sudo apt-get install ros-melodic-teleop-twist-keyboard 
-```
+> [!IMPORTANT]
+> The `ros-humble-ign-ros2-control` package is crucial! Without it, Gazebo will not be able to load your hardware interface or spawn controllers.
 
+## 5. Build Tools & Utilities
+You need Xacro to parse your robot descriptions and Colcon to build the workspace.
 
-
-## 3.	About Usage
-
-### 1.	Create workspace, download simulation model function package and compile
-
-​		Open a new terminal and create a workspace named limo_ws, enter in the terminal:
-
-```
-mkdir limo_ws
-```
-
-​		Enter the limo_ws folder
-
-```
-cd limo_ws
+```bash
+sudo apt install python3-colcon-common-extensions \
+                 ros-humble-xacro \
+                 ros-humble-joint-state-publisher \
+                 ros-humble-joint-state-publisher-gui
 ```
 
-​		Create a folder to store function package named src
-```
-mkdir src
+## Installation One-Liner
+For convenience, here is a single command to install all the necessary ROS 2 dependencies on a fresh Humble system:
+
+```bash
+sudo apt update && sudo apt install -y \
+  ignition-fortress \
+  ros-humble-ros-gz \
+  ros-humble-ros-gz-sim \
+  ros-humble-ros-gz-bridge \
+  ros-humble-ros-gz-interfaces \
+  ros-humble-ros2-control \
+  ros-humble-ros2-controllers \
+  ros-humble-ign-ros2-control \
+  ros-humble-xacro \
+  python3-colcon-common-extensions
 ```
 
-​		Enter the src folder
+## Compiling the Workspace
+Once you clone your workspace repository to the new machine, ensure you run `rosdep` to catch anything that might have been missed before building:
 
-```
-cd src
-```
-
-​		Initialize folder
-
-```
-catkin_init_workspace
-```
-
-​		Download simulation model function package
-
-```
-git clone https://github.com/agilexrobotics/ugv_sim/limo.git
-```
-
-​		Enter the limo_ws folder
-
-```
-cd limo_ws
-```
-
-​		Confirm whether the dependency of the function package is installed
-
-```
-rosdep install --from-paths src --ignore-src -r -y 
-```
-
-​	Compile
-
-```
-catkin_make
+```bash
+cd ~/your_workspace
+rosdep install --from-paths src --ignore-src -r -y
+colcon build --symlink-install
 ```
 
 
+### 1. Kill All Old ROS 2 and Gazebo Processes
+To clean up your environment and control the robot, you can use the commands below.
+If you have lingering processes causing "already loaded" or "address already in use" errors, use this one-liner to forcefully terminate them:
 
-### 2.	Run the star file of limo model and visualize the urdf file in Rviz
-
-​	Enter the limo_ws folder
-
-```
-cd limo_ws
-```
-
-​	Declare the environment variable
-
-```
-source devel/setup.bash
+```bash
+killall -9 ign ruby _ros2_daemon controller_manager robot_state_publisher parameter_bridge ros2 || true
 ```
 
-​	Run the start file of limo and visualize the model in Rviz
+### 2. Launch the Limobase Mycobot280arm and adaptive gripper
 
-roslaunch limo_description display_models.launch 
-
-![img](image/rviz.png) 
-
-### 3.	Start the gazebo simulation environment of limo and control limo movement in the gazebo
-
-​	Enter the limo_ws folder
-
-```
-cd limo_ws
+Main Launch file: `limo_cobot_sim.launch.py`
+```bash
+source install/setup.bash
+ros2 launch limo_gazebo_sim limo_cobot_sim.launch.py
 ```
 
-​	Declare the environment variable
+### 2. Move the Limo Base
+The Limo's wheels are controlled via the `/cmd_vel` topic, which is bridged to Gazebo. You can publish a `geometry_msgs/msg/Twist` message to drive it around.
 
-```
-source devel/setup.bash
-```
-
-​	Start the simulation environment of limo, limo have two movement mode, the movement mode is Ackerman mode
-
-```
-roslaunch limo_gazebo_sim limo_ackerman.launch
+**Move forward and turn slightly:**
+```bash
+ros2 topic pub -1 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.2, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.2}}"
 ```
 
-​	Start rqt_robot_steering movement control plug-in, the sliding bar can control the robot motion
-
-```
-rosrun rqt_robot_steering rqt_robot_steering
-```
-
-![img](image/limo_ackerman.png) 
-
-Four-wheel differential steering movement mode
-
-```
-roslaunch limo_gazebo_sim limo_four_diff.launch 
+**Stop the base:**
+```bash
+ros2 topic pub -1 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.0, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}"
 ```
 
-Control by keyboard, the robot can be controlled to move forward, left, right and backward through "i", "j", "l",and "," on the keyboard
+### 3. Move the MyCobot Arm
+The arm is controlled by the `mycobot_arm_controller` (a `JointTrajectoryController`). You can publish a trajectory containing the desired joint positions (in radians) and the time it should take to reach them.
+
+**Move the arm to a new position:**
+```bash
+
+ros2 topic pub -1 /mycobot_arm_controller/joint_trajectory trajectory_msgs/msg/JointTrajectory "{
+  joint_names: [
+    'joint2_to_joint1', 
+    'joint3_to_joint2', 
+    'joint4_to_joint3', 
+    'joint5_to_joint4', 
+    'joint6_to_joint5', 
+    'joint6output_to_joint6'
+  ],
+  points: [
+    {
+      positions: [0.5, -0.5, 0.5, -0.5, 0.5, 0.0],
+      time_from_start: {sec: 2, nanosec: 0}
+    }
+  ]
+}"
 
 ```
-rosrun teleop_twist_keyboard teleop_twist_keyboard.py 
+
+**Reset the arm to the home/upright position:**
+```bash
+ros2 topic pub -1 /mycobot_arm_controller/joint_trajectory trajectory_msgs/msg/JointTrajectory "{joint_names: ['joint2_to_joint1', 'joint3_to_joint2', 'joint4_to_joint3', 'joint5_to_joint4', 'joint6_to_joint5', 'joint6output_to_joint6'], points: [{positions: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], time_from_start: {sec: 2, nanosec: 0}}]}"
 ```
 
-![img](image/limo_diff.png) 
+### 4. Move the Gripper
+The gripper is controlled by the `mycobot_gripper_controller` (a `JointGroupPositionController`). It takes a simple array of numbers.
 
- 
+**Open the gripper:**
+```bash
+ros2 topic pub -1 /mycobot_gripper_controller/commands std_msgs/msg/Float64MultiArray "{data: [-0.7]}"
+```
+**Close the gripper:**
+```bash
+ros2 topic pub -1 /mycobot_gripper_controller/commands std_msgs/msg/Float64MultiArray "{data: [0.15]}"
+```
+*(You can change data to values between `-0.7` and `0.15` as defined by the joint limits in your URDF).*
 
- 
+Let me know if you run into any issues testing these!
