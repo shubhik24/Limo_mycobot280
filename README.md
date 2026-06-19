@@ -88,8 +88,11 @@ killall -9 ign ruby _ros2_daemon controller_manager robot_state_publisher parame
 
 ### 2. Launch the Limobase Mycobot280arm and adaptive gripper
 
-Main Launch command: `ros2 launch limo_cobot_sim.launch.py`
-
+Main Launch file: `limo_cobot_sim.launch.py`
+```bash
+source install/setup.bash
+ros2 launch limo_gazebo_sim limo_cobot_sim.launch.py
+```
 
 ### 2. Move the Limo Base
 The Limo's wheels are controlled via the `/cmd_vel` topic, which is bridged to Gazebo. You can publish a `geometry_msgs/msg/Twist` message to drive it around.
@@ -109,7 +112,24 @@ The arm is controlled by the `mycobot_arm_controller` (a `JointTrajectoryControl
 
 **Move the arm to a new position:**
 ```bash
-ros2 topic pub -1 /mycobot_arm_controller/joint_trajectory trajectory_msgs/msg/JointTrajectory "{joint_names: ['joint2_to_joint1', 'joint3_to_joint2', 'joint4_to_joint3', 'joint5_to_joint4', 'joint6_to_joint5', 'joint6output_to_joint6'], points: [{positions: [0.5, -0.5, 0.5, -0.5, 0.5, 0.0], time_from_start: {sec: 2, nanosec: 0}}]}"
+
+ros2 topic pub -1 /mycobot_arm_controller/joint_trajectory trajectory_msgs/msg/JointTrajectory "{
+  joint_names: [
+    'joint2_to_joint1', 
+    'joint3_to_joint2', 
+    'joint4_to_joint3', 
+    'joint5_to_joint4', 
+    'joint6_to_joint5', 
+    'joint6output_to_joint6'
+  ],
+  points: [
+    {
+      positions: [0.5, -0.5, 0.5, -0.5, 0.5, 0.0],
+      time_from_start: {sec: 2, nanosec: 0}
+    }
+  ]
+}"
+
 ```
 
 **Reset the arm to the home/upright position:**
